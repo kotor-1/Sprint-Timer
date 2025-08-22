@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}リアルタイム・スプリント（音同期）{% endblock %}
+{% block extra_css %}
+<style>
+    .toolbar button{ padding:8px 14px; }
+    #countdown{ font-size:18px; margin:6px 0; }
+    #phase{ font-weight:600; }
+    video#cam{ max-width:100%; background:#000; margin-top:8px; border-radius:8px; border:2px solid #ccc; }
+    .calib-hint{ color:#666; font-style:italic; margin:8px 0; }
+    .live-results{ background:#f0f8ff; padding:12px; border-radius:6px; margin:8px 0; }
+    .step-guide{ background:#e8f5e8; padding:12px; border-radius:6px; margin:12px 0; border-left:4px solid #4caf50; }
+    .step-guide h4{ margin:0 0 8px 0; color:#2e7d32; }
+    .step-guide ol{ margin:0; padding-left:20px; }
+    .step-guide li{ margin:4px 0; }
+    .camera-status{ background:#fff3cd; padding:8px; border-radius:4px; margin:8px 0; border-left:4px solid #ffc107; }
+    .camera-status.success{ background:#d4edda; border-left-color:#28a745; }
+  </style>
+{% endblock %}
+{% block content %}
+  <div class="container">
+    <h2 class="title-pink">スプリント（リアルタイム）</h2>
+
+
+
+    <video id="cam" playsinline autoplay muted style="max-width:100%;"></video>
+    <canvas id="ov" style="position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none;"></canvas>
+    <div style="display:flex;gap:8px;margin:.5rem 0;">
+      <button id="btn-start">開始（合図音）</button>
+      <button id="btn-stop">停止</button>
+      <span id="status"></span>
+    </div>
+
+    <details style="margin:.5rem 0;"><summary>🔧 デバッグログを表示</summary>
+      <pre id="dbglog" style="max-height:180px;overflow:auto;background:#0d1633;color:#cfe3ff;padding:.5rem;border-radius:8px;"></pre>
+    </details>
+  </div>
+
+  </div>
+{% endblock %}
+{% block extra_js %}
+  <script type="module" src="/static/lib/ui_debug.js?v=20250823"></script>
+  <script type="module" src="/static/lib/camera.js?v=20250823"></script>
+  <script type="module" src="/static/lib/beep.js?v=20250823"></script>
+  <script type="module" src="/static/realtime_sprint_v2.js?v=20250823"></script>
+{% endblock %}

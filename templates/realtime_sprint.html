@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>リアルタイム・スプリント（音同期）</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>
+    .toolbar button{ padding:8px 14px; }
+    #countdown{ font-size:18px; margin:6px 0; }
+    #phase{ font-weight:600; }
+    video#cam{ max-width:100%; background:#000; margin-top:8px; border-radius:8px; border:2px solid #ccc; }
+    .calib-hint{ color:#666; font-style:italic; margin:8px 0; }
+    .live-results{ background:#f0f8ff; padding:12px; border-radius:6px; margin:8px 0; }
+    .step-guide{ background:#e8f5e8; padding:12px; border-radius:6px; margin:12px 0; border-left:4px solid #4caf50; }
+    .step-guide h4{ margin:0 0 8px 0; color:#2e7d32; }
+    .step-guide ol{ margin:0; padding-left:20px; }
+    .step-guide li{ margin:4px 0; }
+    .camera-status{ background:#fff3cd; padding:8px; border-radius:4px; margin:8px 0; border-left:4px solid #ffc107; }
+    .camera-status.success{ background:#d4edda; border-left-color:#28a745; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>リアルタイム・スプリント（5m/10m計測）</h2>
+    <p>「開始」を押すと、<b>準備時間</b>後にスタート音→<b>計測時間</b>→終了音。ライブで5m/10m通過時刻を表示し、終了直後に全フレームで再計算して<b>確定値</b>を出します。</p>
+
+    <div class="step-guide">
+      <h4>📋 セットアップ手順</h4>
+      <ol>
+        <li><strong>カメラ許可</strong>ボタンを押す</li>
+        <li>カメラ映像が表示されたら<strong>キャリブレーション開始</strong>ボタンを押す</li>
+        <li>映像上で<strong>0m地点</strong>をクリック</li>
+        <li>映像上で<strong>10m地点</strong>をクリック</li>
+        <li><strong>開始</strong>ボタンが有効になったら計測開始</li>
+      </ol>
+    </div>
+
+    <div class="row" style="display:flex; gap:12px; flex-wrap:wrap;">
+      <label>準備時間(秒) <input id="prep" type="number" value="3" min="0" step="0.5"></label>
+      <label>計測時間(秒) <input id="dur" type="number" value="10" min="5" step="1"></label>
+      <label>音量(0–1) <input id="vol" type="number" value="0.25" min="0" max="1" step="0.05"></label>
+      <label>方向 <select id="direction">
+        <option value="+1">左→右（0→10m）</option>
+        <option value="-1">右→左（10→0m）</option>
+      </select></label>
+    </div>
+
+    <div class="toolbar">
+      <button id="btn-perm">📷 カメラ許可</button>
+      <button id="btn-calib" disabled>🎯 キャリブレーション開始</button>
+      <button id="btn-start" disabled>▶️ 開始</button>
+      <button id="btn-cancel" disabled>⏹️ 中止</button>
+      <button id="btn-save" disabled>💾 結果を保存(CSV)</button>
+      <span id="status" style="margin-left:8px;color:#555;"></span>
+    </div>
+
+    <div id="camera-status" class="camera-status">
+      📹 カメラ状態: <span id="camera-text">未接続</span>
+    </div>
+
+    <div id="calib-hint" class="calib-hint" style="display:none;">
+      🎯 <strong>0m地点をクリック</strong> → 次に<strong>10m地点をクリック</strong>してください
+    </div>
+
+    <div id="progress-wrap" class="progress-wrap" style="display:none; margin-top:6px;">
+      <div class="progress-bar" id="bar" style="width:0%"></div>
+    </div>
+    <div id="countdown" style="display:none;">
+      <span id="phase">準備</span> ／ 残り <span id="sec">—</span> 秒
+    </div>
+
+    <div id="live-results" class="live-results" style="display:none;">
+      <h4>ライブ結果（暫定）</h4>
+      <div>5m通過: <span id="live-5m">—</span> 秒</div>
+      <div>10m通過: <span id="live-10m">—</span> 秒</div>
+      <div>現在速度: <span id="live-speed">—</span> m/s</div>
+    </div>
+
+    <video id="cam" autoplay playsinline muted style="min-height:300px;"></video>
+
+    <h3>結果（確定）</h3>
+    <pre id="result">(まだありません)</pre>
+
+    <h3>検出イベント（デバッグ）</h3>
+    <div id="pose-status">未実行</div>
+    <pre id="track-view"></pre>
+  </div>
+
+  <script src="{{ url_for('static', filename='realtime_sprint.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,80 @@
+:root{
+  --navy:#0b132b; --pink:#ff4da6; --white:#f7f7fb; --muted:#a9b1c6;
+  --card:#111a32; --card-hover:#18234a; --shadow:rgba(0,0,0,.35);
+}
+body.theme-navy{ background:var(--navy); color:var(--white); margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+.nav{ display:flex; gap:14px; padding:10px 16px; border-bottom:1px solid #223; background:#0d1633; position:sticky; top:0; z-index:10 }
+.nav a{ color:var(--white); text-decoration:none; opacity:.9 }
+.nav a:hover{ opacity:1 }
+.container{ padding:16px; }
+.grid{ display:grid; grid-template-columns:repeat(auto-fit, minmax(260px,1fr)); gap:14px; }
+.card{ background:var(--card); border-radius:12px; padding:16px; box-shadow:0 6px 16px var(--shadow); text-decoration:none; color:inherit; transition:transform .15s ease, box-shadow .2s ease, background .2s ease; }
+.card:hover, .card:active{ transform:translateY(-3px); box-shadow:0 12px 24px var(--shadow); background:var(--card-hover); }
+.title-pink{ color:var(--pink); margin:.2rem 0 .4rem; }
+.desc-white{ color:var(--white); opacity:.9; margin:0 }
+.footer{ padding:20px; color:var(--muted); text-align:center; }
+.build{ font-size:.75rem; opacity:.6; margin-bottom:.5rem; }
+
+/* キャリブ領域：Z順固定（poster < konva < hit） */
+.stage-wrap{ position:relative; width:100%; max-width:96vw; margin:0 auto; aspect-ratio: var(--ar, 16/9); }
+.poster,.konva-layer,.hit-layer{ position:absolute; inset:0; width:100%; height:100%; }
+.poster{ object-fit:contain; max-height:60vh; display:none; z-index:3 !important; }
+#konva{ z-index:6 !important; pointer-events:none; }        /* ← 常にposterの上 */
+.konva-layer canvas{ width:100%!important; height:100%!important; max-height:60vh; }
+.hit-layer{ z-index:7 !important; background:transparent; pointer-events:auto; touch-action:none; display:none; }
+#vid{ position:relative; z-index:1; max-width:100%; }
+
+/* 下部の微調整バー */
+.nudge-bar{ display:flex; gap:10px; justify-content:center; margin:8px auto 0; max-width:96vw; }
+.nudge-bar button{ min-width:56px; height:44px; border-radius:12px; background:#18234a; color:#fff;
+  border:1px solid #2b3a66; font-size:18px; }
+@media (max-width:480px){ .nudge-bar button{ min-width:48px; height:40px; font-size:16px; } }
+
+@media (max-width:480px){ 
+  .nudge button{ width:40px; height:40px; } 
+  
+  /* モバイルキャリブ対応 */
+  .stage-wrap{ 
+    touch-action: manipulation; 
+    -webkit-touch-callout: none;
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  
+  .stage-wrap #konva{ 
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  
+  /* モバイル用ボタンサイズ */
+  .toolbar button{ 
+    min-height: 44px; 
+    min-width: 44px; 
+    font-size: 16px; 
+  }
+  
+  /* ズームスライダー */
+  #zoom{ 
+    min-height: 44px; 
+    -webkit-appearance: none;
+    background: #ddd;
+    border-radius: 22px;
+  }
+  
+  #zoom::-webkit-slider-thumb{ 
+    -webkit-appearance: none;
+    width: 44px; 
+    height: 44px; 
+    background: #18234a;
+    border-radius: 50%;
+    cursor: pointer;
+  }
+}
+
+/* 解析結果のメトリクス表（自動で項目追加／信頼度で非表示） */
+.metrics{ width:100%; max-width:96vw; margin:12px auto 0; border-collapse:separate; border-spacing:0 8px; }
+.metrics td{ padding:8px 12px; background:#0f1a3a; color:#fff; border-radius:10px; }
+.metrics td:first-child{ opacity:.85; min-width:9em; }
+.metrics .warn{ color:#ffb74d; }
+.metrics .ok{ color:#8be28b; }
+

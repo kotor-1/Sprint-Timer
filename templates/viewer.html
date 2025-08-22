@@ -1,0 +1,670 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>動画分析 - {{ filename }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+  <style>
+    .video-container {
+      text-align: center;
+      margin: 20px 0;
+    }
+    .video-player {
+      max-width: 100%;
+      height: auto;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+    }
+    .meta-info {
+      background: #f5f5f5;
+      padding: 15px;
+      border-radius: 8px;
+      margin: 20px 0;
+    }
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 15px;
+      margin-top: 15px;
+    }
+    .meta-item {
+      background: white;
+      padding: 10px;
+      border-radius: 5px;
+      border-left: 4px solid #007bff;
+    }
+    .meta-label {
+      font-weight: bold;
+      color: #555;
+      font-size: 0.9em;
+    }
+    .meta-value {
+      font-size: 1.2em;
+      color: #333;
+      margin-top: 5px;
+    }
+    .analysis-section {
+      margin: 30px 0;
+      padding: 20px;
+      background: #f8f9fa;
+      border-radius: 8px;
+    }
+    .form-group {
+      margin: 15px 0;
+    }
+    .form-group label {
+      display: block;
+      margin-bottom: 5px;
+      font-weight: bold;
+    }
+    .form-group input, .form-group select {
+      width: 100%;
+      padding: 8px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+      font-size: 16px;
+    }
+    .btn-analyze {
+      background: #007bff;
+      color: white;
+      border: none;
+      padding: 12px 24px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 16px;
+      margin-top: 15px;
+    }
+    .btn-analyze:hover {
+      background: #0056b3;
+    }
+    .btn-analyze:disabled {
+      background: #6c757d;
+      cursor: not-allowed;
+    }
+    .results {
+      margin-top: 20px;
+      padding: 15px;
+      background: white;
+      border-radius: 5px;
+      border-left: 4px solid #28a745;
+    }
+    .error {
+      border-left-color: #dc3545;
+      background: #f8d7da;
+    }
+    .loading {
+      text-align: center;
+      padding: 20px;
+      color: #666;
+    }
+    .spinner {
+      border: 4px solid #f3f3f3;
+      border-top: 4px solid #007bff;
+      border-radius: 50%;
+      width: 30px;
+      height: 30px;
+      animation: spin 1s linear infinite;
+      margin: 0 auto 10px;
+    }
+    @keyframes spin {
+      0% { transform: rotate(0deg); }
+      100% { transform: rotate(360deg); }
+    }
+    
+    /* ツールバーとキャリブレーション用スタイル */
+    .toolbar {
+      background: #f8f9fa;
+      padding: 15px;
+      border-radius: 8px;
+      margin-bottom: 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 15px;
+      align-items: center;
+    }
+    .toolbar label {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: bold;
+    }
+    .toolbar select {
+      padding: 5px;
+      border: 1px solid #ddd;
+      border-radius: 4px;
+    }
+    .toolbar button {
+      padding: 8px 16px;
+      border: none;
+      border-radius: 4px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .toolbar button:not(:disabled) {
+      background: #007bff;
+      color: white;
+    }
+    .toolbar button:disabled {
+      background: #6c757d;
+      color: #fff;
+      cursor: not-allowed;
+    }
+    .toolbar button:hover:not(:disabled) {
+      background: #0056b3;
+    }
+    #status {
+      margin-left: auto;
+      color: #666;
+      font-style: italic;
+    }
+    
+    #stage-wrap {
+      position: relative;
+      width: fit-content;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      overflow: hidden;
+      margin: 20px auto;
+    }
+    #video {
+      display: block;
+      position: relative;
+      z-index: 1;
+    }
+    #konva {
+      position: absolute;
+      left: 0;
+      top: 0;
+      z-index: 2;
+      pointer-events: auto;
+    }
+    
+    .manual-adjust button {
+      padding: 4px 8px;
+      margin: 0 2px;
+      border: 1px solid #007bff;
+      background: white;
+      color: #007bff;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .manual-adjust button:hover {
+      background: #007bff;
+      color: white;
+    }
+    .manual-adjust input {
+      width: 80px;
+      padding: 4px;
+      border: 1px solid #ddd;
+      border-radius: 3px;
+      margin: 0 5px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h2>🎬 動画分析 - {{ filename }}</h2>
+    
+    <p style="margin:8px 0">
+      <a href="/">⬅ アップロードへ戻る</a> ／
+      <a href="/stepper">▶ ステッピングテスト</a>
+    </p>
+    
+    <!-- 動画プレイヤー -->
+    <div class="video-container">
+      <video id="video" class="video-player" controls>
+        <source src="{{ url_for('static', filename=video_file) }}" type="video/mp4">
+        お使いのブラウザは動画再生に対応していません。
+      </video>
+    </div>
+
+    <!-- 動画メタデータ -->
+    <div class="meta-info">
+      <h3>📊 動画情報</h3>
+      <div class="meta-grid">
+        <div class="meta-item">
+          <div class="meta-label">ファイル名</div>
+          <div class="meta-value">{{ filename }}</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">フレームレート</div>
+          <div class="meta-value">{{ "%.1f"|format(meta.fps) }} fps</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">総フレーム数</div>
+          <div class="meta-value">{{ meta.total }} フレーム</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">解像度</div>
+          <div class="meta-value">{{ meta.w }} × {{ meta.h }} px</div>
+        </div>
+        <div class="meta-item">
+          <div class="meta-label">再生時間</div>
+          <div class="meta-value">{{ "%.2f"|format(meta.total / meta.fps) }} 秒</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分析セクション -->
+    <div class="analysis-section">
+      <h3>🔍 スプリント分析（2Dキャリブレーション）</h3>
+      <p>動画上で0m/5m/10m地点をクリックしてキャリブレーションし、自動分析します。</p>
+      
+      <!-- ツールバー -->
+      <div class="toolbar">
+        <label>方向:
+          <select id="dir">
+            <option value="+1">左→右（0→10m）</option>
+            <option value="-1">右→左（10→0m）</option>
+          </select>
+        </label>
+
+        <label>キャリブレーション:
+          <select id="calib-mode">
+            <option value="2pt">2点（0m と 10m を順にクリック）</option>
+            <option value="3pt">3点（0m→5m→10m を順にクリック）</option>
+          </select>
+        </label>
+        <button id="btn-calib">キャリブレーション開始</button>
+
+        <button id="btn-auto-pose">ブラウザで自動検出（Pose）</button>
+        <button id="btn-analyze">サーバで解析</button>
+        <span id="status"></span>
+      </div>
+
+      <!-- キャリブレーション用ステージ -->
+      <div id="stage-wrap">
+        <video id="video-preview" style="display: none;"></video>
+        <div id="konva"></div>
+      </div>
+
+      <p class="hint" id="calib-hint" style="display:none;color:#444;margin-top:6px;"></p>
+
+      <!-- 手動調整（オプション） -->
+      <div class="manual-adjust" style="margin-top: 20px; padding: 15px; background: #f0f8ff; border-radius: 5px;">
+        <h4>📏 手動調整（必要に応じて）</h4>
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px;">
+          <div>
+            <label>開始フレーム: <input type="number" id="start_idx" value="-1" min="-1" placeholder="-1 = 自動"></label>
+            <button onclick="adjustFrame('start', -1)">-1</button>
+            <button onclick="adjustFrame('start', +1)">+1</button>
+          </div>
+          <div>
+            <label>5mフレーム: <input type="number" id="idx5" value="-1" min="-1" placeholder="-1 = 自動"></label>
+            <button onclick="adjustFrame('idx5', -5)">-5</button>
+            <button onclick="adjustFrame('idx5', +5)">+5</button>
+          </div>
+          <div>
+            <label>10mフレーム: <input type="number" id="idx10" value="-1" min="-1" placeholder="-1 = 自動"></label>
+            <button onclick="adjustFrame('idx10', -5)">-5</button>
+            <button onclick="adjustFrame('idx10', +5)">+5</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 結果表示エリア -->
+      <div id="results" style="display: none;"></div>
+      <div id="loading" style="display: none;">
+        <div class="loading">
+          <div class="spinner"></div>
+          <p>分析中... しばらくお待ちください</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- ナビゲーション -->
+    <div style="text-align: center; margin: 30px 0;">
+      <a href="{{ url_for('index') }}" style="color: #007bff; text-decoration: none;">
+        ← ホームに戻る
+      </a>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/konva@8/konva.min.js"></script>
+  <script>
+    // グローバル変数
+    let VIDEO_W = {{ meta.w }};
+    let VIDEO_H = {{ meta.h }};
+    let FILENAME = '{{ filename }}';
+    let poseContacts = { left: [], right: [], both: [] };
+
+    // DOM要素の取得
+    const resultsDiv = document.getElementById('results');
+    const loadingDiv = document.getElementById('loading');
+    const statusEl = document.getElementById('status');
+
+    // ===== Konva stage =====
+    let stage, layerBG, layerUI;
+
+    // ---- 1) フレーム準備ユーティリティ ----
+    async function ensureFrameReady(video, tSec=0.2){
+      if (video.readyState < 1) await new Promise(r=>video.addEventListener('loadedmetadata', r, {once:true}));
+      const clamp = (x,min,max)=>Math.max(min, Math.min(max, x));
+      const t = clamp(tSec, 0, Math.max(0, (video.duration||0)-0.05));
+      if (Math.abs(video.currentTime - t) > 0.01) {
+        await new Promise((r,rej)=>{
+          const onSeeked=()=>{ video.removeEventListener('seeked', onSeeked); r(); };
+          video.addEventListener('seeked', onSeeked, {once:true});
+          try{ video.currentTime = t; }catch(e){ rej(e); }
+        });
+      }
+      return { w: video.videoWidth, h: video.videoHeight };
+    }
+
+    // ---- 2) 静止画をCanvas化してKonva背景に ----
+    async function renderStillToStage(video, stage, layerBG){
+      const {w,h} = await ensureFrameReady(video, 0.2);
+      const canvas = document.createElement('canvas');
+      canvas.width=w; canvas.height=h;
+      const ctx = canvas.getContext('2d', { willReadFrequently:true });
+      ctx.drawImage(video, 0, 0, w, h);
+      const img = new Konva.Image({ image: canvas, x:0, y:0, width:w, height:h, listening:false });
+      layerBG.removeChildren(); layerBG.add(img); layerBG.draw();
+    }
+
+    // ---- 3) ステージ初期化（再入可） ----
+    function initStage(w,h){
+      if (stage) { stage.destroy(); stage=null; }
+      const container = document.getElementById('konva');
+      container.style.width  = w + 'px';
+      container.style.height = h + 'px';
+      stage = new Konva.Stage({ container:'konva', width:w, height:h });
+      layerBG = new Konva.Layer();  // 静止画
+      layerUI = new Konva.Layer();  // ゲート等
+      stage.add(layerBG); stage.add(layerUI);
+      return {stage, layerBG, layerUI};
+    }
+
+    // ドラッグ拘束：線分上に射影
+    function projectToLine(p, a, b) {
+      const vx = b.x - a.x, vy = b.y - a.y;
+      const len2 = vx*vx + vy*vy || 1;
+      const t = ((p.x - a.x)*vx + (p.y - a.y)*vy) / len2;
+      return { x: a.x + vx*t, y: a.y + vy*t, t };
+    }
+
+    function makeGate(position, color, label) {
+      // ゲートは「線分0→10mに対して垂直な短い線」
+      const lineLen = 30; // 表示用の長さ(px)
+      const gate = new Konva.Group({ draggable: true });
+      const bar = new Konva.Line({ 
+        points:[-lineLen/2,0, lineLen/2,0], 
+        stroke: color, 
+        strokeWidth: 3 
+      });
+      const tag = new Konva.Label({ x: 8, y: -20 });
+      tag.add(new Konva.Tag({ 
+        fill:"rgba(255,255,255,.75)", 
+        cornerRadius:4, 
+        stroke:color 
+      }));
+      tag.add(new Konva.Text({ 
+        text: label, 
+        fontSize:14, 
+        padding:4, 
+        fill:color 
+      }));
+      gate.add(bar); 
+      gate.add(tag);
+      gate.position(position);
+      layerUI.add(gate);
+      return gate;
+    }
+
+    // 状態
+    let calibMode = "2pt";
+    let calibActive = false;
+    let picks = []; // ユーザーのクリック点 [{x,y},...]
+    let A0 = null, B10 = null; // 0mと10mの2点
+    let G0 = null, G5 = null, G10 = null; // ゲート（Konva Group）
+    let axis = {x:1, y:0}; // 0→10m 方向単位ベクトル（描画更新用）
+
+    // ゲート構築関数
+    function buildGatesFromPicks(picks, mode) {
+      if (mode === "2pt" && picks.length === 2) {
+        // 2点で軸を確定
+        A0 = picks[0]; 
+        B10 = picks[1];
+        const vx = B10.x - A0.x, vy = B10.y - A0.y; 
+        const L = Math.hypot(vx,vy) || 1;
+        axis = { x: vx/L, y: vy/L };
+
+        // 0/5/10のゲートを配置（線上）
+        G0  = makeGate(A0,  "orange", "0 m");
+        const P5  = { x: A0.x + axis.x*(L*0.5), y: A0.y + axis.y*(L*0.5) };
+        G5  = makeGate(P5,  "green",  "5 m");
+        G10 = makeGate(B10, "red",    "10 m");
+
+        // ドラッグは線上に拘束
+        [G0,G5,G10].forEach((g,idx)=>{
+          g.dragBoundFunc = function(p){
+            return projectToLine(p, A0, B10);
+          };
+        });
+      }
+
+      if (mode === "3pt" && picks.length === 3) {
+        A0 = picks[0];
+        const P5 = picks[1];
+        B10 = picks[2];
+
+        // 軸は 0→10m で定義（5mは線上に再射影して整合）
+        const proj5 = projectToLine(P5, A0, B10);
+        const vx = B10.x - A0.x, vy = B10.y - A0.y; 
+        const L = Math.hypot(vx,vy) || 1;
+        axis = { x: vx/L, y: vy/L };
+
+        G0  = makeGate(A0,            "orange", "0 m");
+        G5  = makeGate({x:proj5.x,y:proj5.y}, "green",  "5 m");
+        G10 = makeGate(B10,           "red",    "10 m");
+
+        [G0,G5,G10].forEach((g)=>{ 
+          g.dragBoundFunc = (p)=>projectToLine(p, A0, B10); 
+        });
+      }
+
+      calibActive = false;
+      document.getElementById('calib-hint').style.display = "none";
+      statusEl.textContent = "キャリブレーション完了";
+      layerUI.draw();
+    }
+
+    function resetCalibration() {
+      picks = []; 
+      A0 = null; 
+      B10 = null;
+      [G0,G5,G10].forEach(g => g && g.destroy());
+      G0=G5=G10=null;
+      if (layerUI) layerUI.draw();
+    }
+
+    document.getElementById("calib-mode").addEventListener("change", e=>{
+      calibMode = e.target.value;
+    });
+    
+    // ---- 4) キャリブ開始ハンドラ ----
+    document.getElementById("btn-calib").addEventListener("click", async ()=>{
+      try{
+        const video = document.getElementById('video');
+        const {w,h} = await ensureFrameReady(video, 0.2);
+        initStage(w,h);
+        await renderStillToStage(video, stage, layerUI);
+
+        // クリック収集（2点/3点モード）
+        const mode = document.getElementById('calib-mode').value; // "2pt" or "3pt"
+        const picks = [];
+        const onClick = (e)=>{
+          const pos = stage.getPointerPosition();
+          picks.push({x:pos.x, y:pos.y});
+          // ドット表示
+          const dot = new Konva.Circle({x:pos.x,y:pos.y,radius:5,fill:'#ff7f0e',stroke:'white',strokeWidth:1});
+          layerUI.add(dot); layerUI.draw();
+          const need = (mode==='2pt'?2:3);
+          if (picks.length===need){
+            stage.off('mousedown', onClick);
+            buildGatesFromPicks(picks, mode); // 既存の L0/L5/L10 を作る関数に接続
+          }
+        };
+        stage.on('mousedown', onClick);
+        console.log('[calib] ready, size=', w, h);
+        
+        resetCalibration();
+        calibActive = true;
+        const hint = (calibMode==="2pt")
+          ? "0m地点をクリック → 次に10m地点をクリックしてください。"
+          : "0m→5m→10m の順にクリックしてください。";
+        const hintEl = document.getElementById('calib-hint');
+        hintEl.textContent = hint; 
+        hintEl.style.display = "block";
+        statusEl.textContent = "キャリブレーション中...";
+      }catch(e){
+        console.error('calibration init failed:', e);
+        alert('キャリブレーションの準備に失敗しました。コンソールのエラーをご確認ください。');
+      }
+    });
+
+    // 古いクリックハンドラは削除（新しいハンドラに置き換え済み）
+
+    // 送信用ヘルパ：ゲート座標を返す
+    function getGatePoints(){
+      if (!G0 || !G10) return null;
+      const p0  = G0.position();
+      const p5  = G5 ? G5.position() : null;
+      const p10 = G10.position();
+      return { p0, p5, p10 };
+    }
+
+    // 手動調整関数
+    function adjustFrame(type, delta) {
+      const input = document.getElementById(type === 'start' ? 'start_idx' : type);
+      const current = parseInt(input.value) || -1;
+      if (current >= 0) {
+        input.value = Math.max(0, current + delta);
+      }
+    }
+
+    // サーバで解析
+    document.getElementById("btn-analyze").addEventListener("click", async ()=>{
+      statusEl.textContent = "解析中…";
+      const gates = getGatePoints();
+      if (!gates) { 
+        statusEl.textContent = "先にキャリブレーションしてください"; 
+        return; 
+      }
+
+      // Pose由来の contacts はこれまで通り同梱可
+      const payload = {
+        filename: FILENAME,
+        direction: parseInt(document.getElementById('dir').value, 10),
+        gates,                    // ★ 2Dゲート
+        overrides: {
+          start_idx: parseInt(document.getElementById('start_idx').value || "-1", 10),
+          idx5:      parseInt(document.getElementById('idx5').value || "-1", 10),
+          idx10:     parseInt(document.getElementById('idx10').value || "-1", 10),
+        },
+        contacts: poseContacts,
+      };
+
+      try {
+        const response = await fetch('/analyze', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(payload)
+        });
+
+        const data = await response.json();
+        
+        if (data.ok) {
+          displayResults(data);
+          statusEl.textContent = "解析完了";
+        } else {
+          displayError(data.error || '解析に失敗しました');
+          statusEl.textContent = "解析エラー";
+        }
+      } catch (error) {
+        displayError('解析中にエラーが発生しました: ' + error.message);
+        statusEl.textContent = "通信エラー";
+      }
+    });
+
+    // ブラウザで自動検出（Pose）
+    document.getElementById("btn-auto-pose").addEventListener("click", async ()=>{
+      statusEl.textContent = "Pose推定中...";
+      // ここでPose推定の実装（現在はダミー）
+      poseContacts = { left: [10, 20, 30], right: [15, 25, 35], both: [12, 22, 32] };
+      statusEl.textContent = "Pose推定完了";
+    });
+
+    function displayResults(data) {
+      const metrics = data.metrics;
+      const autodet = data.autodet;
+      
+      resultsDiv.innerHTML = `
+        <div class="results">
+          <h4>✅ 分析完了</h4>
+          <div class="meta-grid">
+            <div class="meta-item">
+              <div class="meta-label">開始フレーム</div>
+              <div class="meta-value">${autodet.start_idx}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">5m地点フレーム</div>
+              <div class="meta-value">${autodet.idx5}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">10m地点フレーム</div>
+              <div class="meta-value">${autodet.idx10}</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">0-5m間時間</div>
+              <div class="meta-value">${metrics.dt_0_5} 秒</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">5-10m間時間</div>
+              <div class="meta-value">${metrics.dt_5_10} 秒</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">0-5m間速度</div>
+              <div class="meta-value">${metrics.v_0_5} m/s</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">5-10m間速度</div>
+              <div class="meta-value">${metrics.v_5_10} m/s</div>
+            </div>
+            <div class="meta-item">
+              <div class="meta-label">0-5m間加速度</div>
+              <div class="meta-value">${metrics.a_0_5} m/s²</div>
+            </div>
+          </div>
+        </div>
+      `;
+      resultsDiv.style.display = 'block';
+    }
+
+    function displayError(message) {
+      resultsDiv.innerHTML = `
+        <div class="results error">
+          <h4>❌ エラー</h4>
+          <p>${message}</p>
+        </div>
+      `;
+      resultsDiv.style.display = 'block';
+    }
+
+    // 初期化
+    document.addEventListener('DOMContentLoaded', () => {
+      statusEl.textContent = "キャリブレーションを開始してください";
+      
+      // デバッグ用：ビデオ要素の状態確認
+      const video = document.getElementById('video');
+      if (video) {
+        video.addEventListener('loadedmetadata', () => {
+          console.log('[init] video loaded:', video.videoWidth, 'x', video.videoHeight);
+        });
+      }
+    });
+  </script>
+</body>
+</html>

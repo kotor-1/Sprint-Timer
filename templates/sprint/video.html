@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}スプリント（動画で計測）{% endblock %}
+{% block content %}
+
+<h2 class="title-pink">スプリント（動画で計測）</h2>
+
+<div class="toolbar" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+  <input id="file" type="file" accept="video/*">
+  <select id="mode">
+    <option value="5">5m</option>
+    <option value="10" selected>10m</option>
+  </select>
+  <button id="btn-calib" disabled>キャリブ開始</button>
+  <button id="btn-run" disabled>解析</button>
+  <span id="status"></span>
+</div>
+
+<div id="zoomRow" style="display:none;gap:8px;align-items:center;margin:.25rem 0;">
+  <label>倍率</label>
+  <input id="zoom" type="range" min="40" max="130" value="100" step="1" style="width:220px;">
+  <span id="zoomLabel">100%</span>
+  <span id="selLabel" style="margin-left:8px;opacity:.8;">選択: ―</span>
+</div>
+
+<video id="vid" controls playsinline muted style="max-width:100%;display:block;margin:.25rem 0;"></video>
+
+<!-- 画像＋描画＋ヒット面（Z順固定） -->
+<div id="stage-wrap" class="stage-wrap">
+  <img id="poster" class="poster" alt="">
+  <div id="konva" class="konva-layer"></div>
+  <canvas id="hit" class="hit-layer"></canvas>
+</div>
+
+<!-- 下部の微調整バー（3pxずつ） -->
+<div id="nudgeBar" class="nudge-bar" style="display:none;">
+  <button data-dx="-3" data-dy="0">◀︎</button>
+  <button data-dx="0" data-dy="-3">▲</button>
+  <button data-dx="0" data-dy="3">▼</button>
+  <button data-dx="3" data-dy="0">▶︎</button>
+</div>
+
+<table id="metrics" class="metrics"></table>
+
+<!-- デバッグを常時展開 -->
+<details id="dbgbox" open style="margin:.5rem 0;">
+  <summary>🔧 デバッグログ</summary>
+  <pre id="dbglog" style="max-height:180px;overflow:auto;background:#0d1633;color:#cfe3ff;padding:.5rem;border-radius:8px;"></pre>
+</details>
+
+<script src="https://cdn.jsdelivr.net/npm/konva@9.3.6/konva.min.js"></script>
+<script type="module" src="{{ url_for('static', filename='lib/ui_debug.js') }}?v=20250824c"></script>
+<script type="module" src="{{ url_for('static', filename='lib/video_loader.js') }}?v=20250824c"></script>
+<script type="module" src="{{ url_for('static', filename='sprint_video_v4.js') }}?v=20250824c"></script>
+{% endblock %}

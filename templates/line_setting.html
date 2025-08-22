@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ライン設定</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/konva@9/konva.min.js"></script>
+</head>
+<body>
+  <h2>0m・5m・10m ラインを配置してください</h2>
+  
+  <div class="instructions">
+    <h3>📏 ライン設定の手順</h3>
+    <ul>
+      <li>動画を再生して、0m、5m、10mの位置を確認してください</li>
+      <li>各ラインをドラッグして、正確な位置に配置してください</li>
+      <li>ラインの色: <span style="color: orange;">オレンジ = 0m</span>, <span style="color: green;">緑 = 5m</span>, <span style="color: red;">赤 = 10m</span></li>
+      <li>配置完了後、「ライン位置を保存」ボタンをクリックしてください</li>
+      <li>リアルタイムでピクセル座標が表示されます</li>
+    </ul>
+  </div>
+  
+  <video id="video" width="800" controls>
+    <source src="{{ url_for('static', filename=video_file) }}" type="video/mp4">
+  </video>
+
+  <div id="container"></div>
+  <button onclick="exportLines()">ライン位置を保存</button>
+  
+  <div class="nav-links">
+    <a href="/">🏠 ホーム</a>
+    <a href="/viewer/{{ file_info.name.split('/')[-1] }}">👁️ 動画ビューアー</a>
+    <a href="/sprint-timer">🏃‍♂️ Sprint Timer</a>
+    <a href="/uploaded-videos">📚 アップロード済み動画</a>
+  </div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>

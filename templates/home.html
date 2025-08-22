@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}計測メニュー{% endblock %}
+{% block content %}
+<h2 class="title-pink">競技を選んでください</h2>
+<div class="grid">
+  <a class="card hover-pop" href="{{ url_for('sprint.video') }}">
+    <h3 class="title-pink">スプリント（動画で計測）</h3>
+    <p class="desc-white">撮ってある動画から解析。5m/10mを選択→0m＋目的ゲートをタップでキャリブ。</p>
+  </a>
+  <a class="card hover-pop" href="{{ url_for('sprint.realtime') }}">
+    <h3 class="title-pink">スプリント（リアルタイムで計測）</h3>
+    <p class="desc-white">準備→スタート音→計測→終了音。速報→全フレーム再計算で正式記録。</p>
+  </a>
+
+  <a class="card hover-pop" href="{{ url_for('stepper.video') }}">
+    <h3 class="title-pink">ステッピング（動画で計測）</h3>
+    <p class="desc-white">10秒の足踏み動画を解析。入れ替え回数とケイデンスを自動算出。</p>
+  </a>
+  <a class="card hover-pop" href="{{ url_for('stepper.realtime') }}">
+    <h3 class="title-pink">ステッピング（リアルタイムで計測）</h3>
+    <p class="desc-white">音同期で10秒計測。終了直後に確定値。</p>
+  </a>
+
+  <a class="card hover-pop" href="{{ url_for('jump.video') }}">
+    <h3 class="title-pink">立ち幅跳び（動画で計測）</h3>
+    <p class="desc-white">スケール2点＋原点＋軸2点でキャリブ→公式距離・滞空を算出。</p>
+  </a>
+  <a class="card hover-pop" href="{{ url_for('jump.realtime') }}">
+    <h3 class="title-pink">立ち幅跳び（リアルタイムで計測）</h3>
+    <p class="desc-white">音同期→終了後に正式距離・滞空を確定。</p>
+  </a>
+</div>
+{% endblock %}

@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}立ち幅跳び（動画で計測）{% endblock %}
+{% block content %}
+<h2 class="title-pink">立ち幅跳び（動画で計測）</h2>
+
+<!-- ハンドオフ（モバイルへ引き継ぎ）パネル -->
+<div id="handoff" style="display:none; background:#122044; border:1px solid #2b3a66; padding:12px; border-radius:12px; margin:.5rem 0;">
+  <b style="color:#ff4da6">この端末ではHEVCを再生できません。</b><br>
+  iPhoneでこのページを開くと、そのまま解析できます。下のQRをiPhoneで読み取ってください。
+  <div style="display:flex; gap:12px; align-items:center; margin-top:.5rem;">
+    <canvas id="qr" width="140" height="140" style="background:#fff; border-radius:8px;"></canvas>
+    <div style="font-size:.9rem;">
+      <div>リンク：<a id="handoffLink" href="{{ LAN_URL }}/jump/video" target="_blank">{{ LAN_URL }}/jump/video</a></div>
+      <div style="opacity:.8;">（同じWi-Fiに接続したiPhoneで開いてください）</div>
+    </div>
+  </div>
+
+  <!-- 任意：裏メニュー（PCで強制実行したい人向け・既定は非表示） -->
+  <details style="margin-top:.5rem;">
+    <summary style="cursor:pointer;">PCで実行したい（自己責任／時間がかかる場合あり）</summary>
+    <button id="forceTranscode" style="margin-top:.5rem;">ローカル変換して続行（fps維持）</button>
+  </details>
+</div>
+
+<div class="toolbar" style="display:flex;gap:10px;flex-wrap:wrap;align-items:center">
+  <input id="file" type="file" accept="video/*">
+  <button id="btn-calib" disabled>キャリブ開始</button>
+  <button id="btn-run" disabled>解析</button>
+  <span id="status"></span>
+</div>
+<div id="zoomRow" style="display:none;gap:8px;align-items:center;margin:.25rem 0;">
+  <label>倍率</label><input id="zoom" type="range" min="40" max="130" value="100" step="1" style="width:220px;">
+  <span id="zoomLabel">100%</span><span id="selLabel" style="margin-left:8px;opacity:.8;">選択: ―</span>
+</div>
+
+  <video id="vid" controls playsinline muted style="max-width:100%;"></video>
+  
+  <div id="stage-wrap" class="stage-wrap">
+    <div id="konva" style="touch-action:none;"></div>
+    <div id="nudge" class="nudge" style="display:none;">
+      <div class="pad">
+        <button data-dx="0" data-dy="-3">▲</button>
+        <div class="h"><button data-dx="-3" data-dy="0">◀︎</button><button data-dx="3" data-dy="0">▶︎</button></div>
+        <button data-dx="0" data-dy="3">▼</button>
+      </div>
+    </div>
+  </div>
+
+<div id="progress" style="margin:.5rem 0; height:8px; background:#223; border-radius:4px; overflow:hidden; display:none;">
+  <div id="bar" style="height:100%; width:0%; background:linear-gradient(90deg, #ff4da6, #ff8cc7);"></div>
+</div>
+<div id="eta" style="font-size:.9rem; opacity:.8"></div>
+
+<pre id="result"></pre>
+
+<!-- 画面内デバッグ（必要時だけ開く） -->
+<details id="dbg" style="margin:.5rem 0;">
+  <summary>🔧 デバッグログを表示</summary>
+  <pre id="dbglog" style="max-height:180px; overflow:auto; background:#0d1633; color:#cfe3ff; padding:.5rem; border-radius:8px;"></pre>
+</details>
+
+<!-- 自動初期化が失敗したときの最終手段（ユーザー1タップ） -->
+<div id="tapInit" style="display:none; margin:.5rem 0; padding:.6rem .8rem; border:1px dashed #6aa0ff; border-radius:8px;">
+  自動初期化に失敗しました。<button id="tapInitBtn">動画を再生して初期化</button>
+</div>
+
+  <!-- libs -->
+  <script src="https://cdn.jsdelivr.net/npm/konva@9.3.6/konva.min.js"></script>
+  <script type="module" src="/static/lib/ui_debug.js?v=20250823c"></script>
+  <script type="module" src="/static/lib/video_loader.js?v=20250823c"></script>
+  <script type="module" src="/static/jump_video_v2.js?v=20250823c"></script>
+{% endblock %}

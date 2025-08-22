@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>ステッピングテスト（10秒）</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="container">
+    <h2>ステッピングテスト（その場足踏み・10秒）</h2>
+    <p>動画を読み込んで「開始」を押すと、10秒間の脚の入れ替え回数を自動計測します。</p>
+
+    <div class="row" style="display:flex; gap:12px; flex-wrap:wrap;">
+      <label>アスリート名 <input id="athlete" placeholder="任意"></label>
+      <label>目標SPM(任意) <input id="target_spm" type="number" value="0" min="0" step="5"></label>
+    </div>
+
+    <input id="file" type="file" accept="video/*">
+    <video id="vid" controls style="max-width:100%; background:#000; margin-top:8px;"></video>
+
+    <div class="toolbar">
+      <button id="btn-start">開始（10秒）</button>
+      <button id="btn-cancel" disabled>中止</button>
+      <button id="btn-save" disabled>結果を保存(CSV)</button>
+      <span id="status"></span>
+    </div>
+
+    <div id="progress-wrap" class="progress-wrap" style="display:none; margin-top:6px;">
+      <div class="progress-bar" id="bar" style="width:0%"></div>
+    </div>
+    <div id="countdown" style="margin:6px 0; font-size:18px; display:none;">
+      残り <span id="sec">10.0</span> 秒 ／ 入れ替え <span id="switches">0</span>
+    </div>
+
+    <h3>結果</h3>
+    <pre id="result">(未実行)</pre>
+
+    <h3>検出イベント（デバッグ）</h3>
+    <div id="pose-status">未実行</div>
+    <pre id="contacts-view">(左/右/両足の接地フレーム)</pre>
+  </div>
+
+  <script>
+    const FILENAME_LOCAL = "(local)";
+  </script>
+  <script src="{{ url_for('static', filename='stepper_10s.js') }}"></script>
+</body>
+</html>

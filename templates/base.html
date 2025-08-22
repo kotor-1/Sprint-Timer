@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>{% block title %}Athlete Lab{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css', v='20250823-cache-bust') }}">
+</head>
+<body class="theme-navy">
+  <header class="nav">
+    <a class="brand" href="{{ url_for('home') }}">🏠 ホーム</a>
+    <a href="{{ url_for('docs_sprint') }}">スプリント測定方法</a>
+    <a href="{{ url_for('docs_stepper') }}">ステッピング測定方法</a>
+    <a href="{{ url_for('docs_jump') }}">立ち幅跳び測定方法</a>
+    <a href="{{ url_for('docs_main') }}">説明書</a>
+  </header>
+  <main class="container">
+    <div class="build">BUILD: 2025-08-21</div> <!-- これが出ていれば新テンプレ -->
+    {% block content %}{% endblock %}
+  </main>
+  <footer class="footer">© Athlete Lab</footer>
+</body>
+</html>
